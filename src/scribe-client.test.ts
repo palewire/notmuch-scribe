@@ -246,3 +246,10 @@ describe("thread", () => {
         ).rejects.toThrow("could not be read");
     });
 });
+
+describe("thread input", () => {
+    it("says what is missing when threadId is not given", async () => {
+        const client = new ScribeClient(settings(), new FakeRunner(false, () => json([])));
+        await expect(client.thread({} as { threadId: string })).rejects.toThrow("as threadId");
+    });
+});

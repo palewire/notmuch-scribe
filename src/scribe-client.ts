@@ -124,6 +124,11 @@ export class ScribeClient {
         input: { threadId: string; self?: string[] },
         options: CallOptions = {},
     ): Promise<NormalizedThread> {
+        if (typeof input.threadId !== "string") {
+            throw new NotmuchError(
+                "Give a notmuch thread id as threadId, such as 0000000000001234.",
+            );
+        }
         const threadId = input.threadId.trim().replace(/^thread:/, "");
         if (!THREAD_ID_PATTERN.test(threadId)) {
             throw new NotmuchError("Give a notmuch thread id, such as 0000000000001234.");

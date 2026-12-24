@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A thread lookup with no `threadId` now says what is missing, not "Cannot read properties of undefined".
+
 ## [0.1.0]
 
 First release as a plugin. It replaces the earlier workspace skill and its Node scripts.
