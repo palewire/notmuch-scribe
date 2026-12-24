@@ -172,6 +172,19 @@ describe("helpers", () => {
         expect(stripHtml("<style>p{}</style><p>A &amp; B</p><script>x()</script>")).toBe("A & B");
     });
 
+    it("drops script and style blocks however their end tags are written", () => {
+        expect(stripHtml("a<SCRIPT type=x>alert(1)</script >b")).toBe("a b");
+        expect(stripHtml("a<style>p{}</STYLE\n>b")).toBe("a b");
+        expect(stripHtml("a<script>never closed")).toBe("a");
+        expect(stripHtml("a<script>x</script")).toBe("a");
+    });
+
+    it("never lets a tag-like fragment through", () => {
+        expect(stripHtml("text <b unclosed")).toBe("text");
+        expect(stripHtml("no tags here")).toBe("no tags here");
+        expect(stripHtml("keep <script<script>>x</script> end")).not.toContain("<script");
+    });
+
     it("reads addresses", () => {
         expect(fromAddress("Ann <ANN@Example.com>")).toBe("ann@example.com");
         expect(fromAddress("bob@example.com")).toBe("bob@example.com");

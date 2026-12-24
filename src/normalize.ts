@@ -106,18 +106,46 @@ function extractText(parts: RawPart[] | undefined): { plain?: string; html?: str
 /**
  * Strip tags from HTML crudely, so a message with only an HTML part still yields text.
  *
+ * It scans the text once instead of using patterns, so odd markup such as `</script >` or an
+ * unclosed tag cannot slip through. The contents of `script` and `style` elements are dropped.
+ *
  * @param html - HTML text.
  * @returns Plain text on one line.
+ * @example
+ * stripHtml("<p>A &amp; B</p><script>x()</script>"); // "A & B"
  */
 export function stripHtml(html: string): string {
-    return html
-        .replace(/<style[\s\S]*?<\/style>/gi, "")
-        .replace(/<script[\s\S]*?<\/script>/gi, "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&amp;/g, "&")
-        .replace(/\s+/g, " ")
-        .trim();
+    const lower = html.toLowerCase();
+    let out = "";
+    let index = 0;
+    while (index < html.length) {
+        const open = html.indexOf("<", index);
+        if (open === -1) {
+            out += html.slice(index);
+            break;
+        }
+        out += html.slice(index, open);
+        const close = html.indexOf(">", open);
+        if (close === -1) {
+            // An unclosed tag: drop the rest, which is markup and not text.
+            break;
+        }
+        const closing = html.startsWith("</", open);
+        const name = /^<\/?\s*([A-Za-z][A-Za-z0-9]*)/
+            .exec(html.slice(open, close + 1))?.[1]
+            ?.toLowerCase();
+        index = close + 1;
+        out += " ";
+        if ((name === "script" || name === "style") && !closing) {
+            const end = lower.indexOf(`</${name}`, index);
+            if (end === -1) {
+                break;
+            }
+            const endClose = html.indexOf(">", end);
+            index = endClose === -1 ? html.length : endClose + 1;
+        }
+    }
+    return out.replaceAll("&nbsp;", " ").replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
 }
 
 /**
