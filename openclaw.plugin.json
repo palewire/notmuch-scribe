@@ -1,0 +1,69 @@
+{
+  "id": "notmuch-scribe",
+  "name": "Notmuch Scribe",
+  "description": "Read a notmuch email archive for OpenClaw's Knowledge plugin: list new threads, and fetch one cleaned and pre-sorted. Read-only.",
+  "version": "0.1.0",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "sshHost": {
+        "type": "string",
+        "description": "SSH alias or host name of the machine that runs notmuch. Leave out to use notmuch on this machine."
+      },
+      "notmuchConfig": {
+        "type": "string",
+        "description": "Path of the notmuch config file, on the machine that runs notmuch."
+      },
+      "notmuchBinary": {
+        "type": "string",
+        "description": "The notmuch program. Default: notmuch."
+      },
+      "timeoutSeconds": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 900,
+        "description": "Seconds to wait for one command. Default 120."
+      },
+      "selfAddresses": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Your own email addresses. A thread you wrote in is never set aside by the prefilter."
+      }
+    },
+    "additionalProperties": false
+  },
+  "activation": {
+    "onStartup": false
+  },
+  "skills": [
+    "./skills"
+  ],
+  "categories": [
+    "research"
+  ],
+  "recommendedPrompts": [
+    "Check that my notmuch archive can be reached.",
+    "List the threads from my mail archive since 2026-12-01 that might be worth remembering.",
+    "Fetch one thread from my mail archive and tell me whether the prefilter would set it aside."
+  ],
+  "contracts": {
+    "tools": [
+      "notmuch_scribe_check",
+      "notmuch_scribe_list",
+      "notmuch_scribe_thread"
+    ]
+  },
+  "toolMetadata": {
+    "notmuch_scribe_check": {
+      "replaySafe": true
+    },
+    "notmuch_scribe_list": {
+      "replaySafe": true
+    },
+    "notmuch_scribe_thread": {
+      "replaySafe": true
+    }
+  }
+}

@@ -1,0 +1,87 @@
+[
+    [
+        [
+            {
+                "id": "msg1@colleague.example",
+                "match": true,
+                "excluded": false,
+                "filename": ["/dev/null"],
+                "timestamp": 1797000000,
+                "date_relative": "Mon.",
+                "tags": ["archived"],
+                "duplicate": 1,
+                "body": [
+                    {
+                        "id": 1,
+                        "content-type": "text/plain",
+                        "content": "Can you send over the final numbers before Friday?"
+                    }
+                ],
+                "crypto": {},
+                "headers": {
+                    "Subject": "Final numbers",
+                    "From": "Colleague <colleague@example.com>",
+                    "To": "owner@test.example",
+                    "Date": "Mon, 07 Dec 2026 09:00:00 +0000"
+                }
+            },
+            [
+                [
+                    {
+                        "id": "msg2@test.example",
+                        "match": true,
+                        "excluded": false,
+                        "filename": ["/dev/null"],
+                        "timestamp": 1797003600,
+                        "date_relative": "Mon.",
+                        "tags": ["archived"],
+                        "duplicate": 1,
+                        "body": [
+                            {
+                                "id": 1,
+                                "content-type": "text/plain",
+                                "content": "Sent, let me know if anything's missing.\n\n> Can you send over the final numbers before Friday?"
+                            }
+                        ],
+                        "crypto": {},
+                        "headers": {
+                            "Subject": "Re: Final numbers",
+                            "From": "Account Owner <owner@test.example>",
+                            "To": "colleague@example.com",
+                            "Date": "Mon, 07 Dec 2026 10:00:00 +0000"
+                        }
+                    },
+                    [
+                        [
+                            {
+                                "id": "msg3@automated.example",
+                                "match": true,
+                                "excluded": false,
+                                "filename": ["/dev/null"],
+                                "timestamp": 1797007200,
+                                "date_relative": "Mon.",
+                                "tags": ["archived"],
+                                "duplicate": 1,
+                                "body": [
+                                    {
+                                        "id": 1,
+                                        "content-type": "text/plain",
+                                        "content": "This message was auto-forwarded by a calendar rule."
+                                    }
+                                ],
+                                "crypto": {},
+                                "headers": {
+                                    "Subject": "Re: Final numbers",
+                                    "From": "no-reply@automated.example",
+                                    "To": "owner@test.example",
+                                    "Date": "Mon, 07 Dec 2026 11:00:00 +0000"
+                                }
+                            },
+                            []
+                        ]
+                    ]
+                ]
+            ]
+        ]
+    ]
+]

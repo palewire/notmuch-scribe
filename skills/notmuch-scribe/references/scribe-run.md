@@ -8,17 +8,17 @@ ask questions; report a `Scribe status:` line and stop.
 ## Working files
 
 Make a private folder with `mktemp -d` and run every command from inside it,
-so relative paths land there. Call this skill's `scripts/` by full path. When
+so relative paths land there. When
 the run ends — finished, stopped early, or failed — remove the folder with
 `rm -rf`. Never leave copies of mail anywhere else.
 
-Before step 1, run `node <skill>/scripts/find-knowledge-source-ingest.mjs`
-once and keep its printed path — step 7 needs it. Don't search for it
-yourself or guess an install-specific path.
+Before step 1, run `openclaw skills info knowledge-source-ingest --json`
+once and keep its `baseDir`. Step 7 needs it. Don't search for it yourself
+or guess an install-specific path.
 
 ## Steps
 
-1. **Connection.** Run `node <skill>/scripts/notmuch-read.mjs check`. On
+1. **Connection.** Call `notmuch_scribe_check`. On
    failure, stop with
    `Scribe status: failed — could not reach the notmuch archive (<error>)`.
 
@@ -31,33 +31,29 @@ yourself or guess an install-specific path.
 
 3. **List.** Note the current time, then run:
 
-   ```
-   node <skill>/scripts/notmuch-read.mjs list --since <date>
-   ```
-
-   using the day before `Listed through` (or midnight of `Start` in the
-   account's time zone, on a first run — never before `Start`). This
-   produces one entry per thread with its message count (`total`). A thread
+   Call `notmuch_scribe_list` with `since` set to the day before
+   `Listed through` (or `Start`'s date on a first run, never before `Start`).
+   If `moreResults` is true, list again from the date of the oldest thread
+   returned until it is false. This gives one entry per thread with its
+   message count (`total`). A thread
    already on the checkpoint with the same count is unchanged: skip it
    without refetching. This is a simpler change-detector than Gmail's
    history-ID comparison — notmuch doesn't expose a cheap per-thread revision
    marker — so a thread whose count is unchanged but whose tags changed
    (read, flagged) is also treated as unchanged. That's an accepted gap, not
-   a bug: see the open questions in the repo's `docs/plan.md`.
+   a bug.
 
 4. **Fetch and normalize**, in batches of up to 20 threads:
 
-   ```
-   node <skill>/scripts/notmuch-read.mjs thread --id <id> \
-     | node <skill>/scripts/notmuch-normalize.mjs --thread-id <id> --self <address>
-   ```
+   Call `notmuch_scribe_thread` with the thread id. The owner's address
+   comes from the plugin's `selfAddresses` setting.
 
-5. **Prefilter.** A normalized record with a non-null `prefilter`
+5. **Prefilter.** A thread with a non-null `prefilter`
    (`automated-sender`, `list-mail`, or `bulk-category`) is skipped with that
    reason, without further reading. A thread the account holder wrote in is
-   never auto-filtered (the normalize script already enforces this).
+   never auto-filtered (the plugin already enforces this).
 
-6. **Triage.** For each remaining record (it will have a `triage_request`),
+6. **Triage.** For each remaining record (it will have a `triageRequest`),
    call `decision_evaluate` with its `questions` unchanged. A `kind` answer of
    `routine` always means skip (`skipped (routine)`), even when `ingest` or
    `probabilityTrue` alone would say otherwise — a live test run showed these
@@ -71,8 +67,8 @@ yourself or guess an install-specific path.
 
 7. **Ingest**, oldest first, one thread at a time:
    1. Note the source key `notmuch:<account>/<thread-id>`.
-   2. Run `<knowledge-source-ingest dir>/scripts/source-manifest.mjs
-      snapshot` (the path from the working-files step above) over the
+   2. Run `<baseDir>/scripts/source-manifest.mjs
+      snapshot` (the `baseDir` from the working-files step above) over the
       thread's normalized messages, then `source-manifest.mjs plan` against
       any prior snapshots for this source key.
    3. Find or create the canonical `source` page
@@ -97,6 +93,6 @@ yourself or guess an install-specific path.
 A single thread that fails to normalize (unreadable MIME, missing body) does
 not stop the run: leave its checkpoint line unchanged so a later run retries
 it, name it in the final report as `failed (unreadable)`, and continue with
-the rest of the batch. A failure in `notmuch-read.mjs check` or the SSH
+the rest of the batch. A failure in `notmuch_scribe_check` or the SSH
 connection itself does stop the run — that's a connectivity problem, not a
 per-message one.
