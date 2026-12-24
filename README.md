@@ -1,44 +1,75 @@
-# openclaw-notmuch-scribe
+# notmuch-scribe
 
-An [OpenClaw](https://github.com/openclaw/openclaw) workspace skill that brings
-a [notmuch](https://notmuchmail.org/)-indexed mail archive into the
-[Knowledge plugin](https://docs.openclaw.ai/plugins/knowledge), the same way
-OpenClaw's built-in "Learn from Mail" scribe does for Gmail through Composio
-— but for a self-hosted notmuch archive instead.
+An [OpenClaw](https://openclaw.ai) plugin that brings a [notmuch](https://notmuchmail.org) email archive into OpenClaw's [Knowledge plugin](https://docs.openclaw.ai/plugins/knowledge), the way the built-in "Learn from Mail" scribe does for Gmail, but for a self-hosted archive. It only reads the archive. The archive can be on the same machine or on another one over SSH.
 
-**Status: working, tested live.** The read/normalize scripts
-(`skills/notmuch-scribe/scripts/`) and the skill
-(`skills/notmuch-scribe/SKILL.md`) have been run end-to-end against a real
-archive and a live OpenClaw Gateway: real threads were fetched, prefiltered,
-triaged, and published into Knowledge, with independent readback
-verification. See [docs/plan.md](docs/plan.md#live-test-findings-2026-12-14)
-for what that test found, including one real decision-logic gap it
-surfaced and fixed. The scheduled OpenClaw automation is wired up and verified with a real run (see docs/setup.md).
+OpenClaw ships scribes for Gmail, Slack, Granola meetings and your own conversations. There is nothing for a notmuch archive, and no extension point that adds a new tile to the Scribes tab. This plugin follows the same pattern as the bundled `knowledge-source-ingest` skill: small read and clean-up tools, plus a skill that walks an agent through triage and publishing.
 
-## Why
+It started as a workspace skill with Node scripts (see the history in this repository) and was ported to a plugin on 2026-12-24.
 
-OpenClaw ships scribes for Gmail (via Composio), Slack, Granola meetings, and
-your own conversation/memory history, but nothing for a self-hosted mail
-archive — IMAP, mbox, or notmuch. There's also no plugin extension point that
-lets a third party add a new tile to the Scribes tab: "Learn from Mail" is
-just the bundled `knowledge-source-ingest` skill run with Gmail-specific
-read/normalize scripts. This project follows that same pattern for notmuch,
-as an installable workspace skill rather than a fork of OpenClaw itself.
+## Tools
 
-## Scope
+| Tool | What it does |
+|---|---|
+| `notmuch_scribe_check` | Confirms the archive can be reached and reports notmuch's version. |
+| `notmuch_scribe_list` | Lists threads with mail since a date, newest first: id, subject, authors, message count and tags. Says honestly when more exist. |
+| `notmuch_scribe_thread` | Fetches one thread, strips quoted replies and says whether a prefilter would set it aside (automated sender, mailing list or bulk mail). A thread that passes comes with two short questions for an agent to answer: is it worth remembering, and what kind of mail is it. |
 
-- **In scope:** a `notmuch-read` / `notmuch-normalize` script pair (modeled on
-  OpenClaw's own `gmail-read.mjs` / `gmail-normalize.mjs`), a `SKILL.md` that
-  routes an agent through triage and publication using OpenClaw's existing
-  `knowledge-source-ingest` conventions, and setup docs for wiring it into a
-  scheduled OpenClaw automation.
-- **Out of scope (for now):** a generic pluggable mail-backend abstraction
-  (IMAP, mbox, etc.) — this targets notmuch specifically. A clean adapter
-  boundary may make room for other backends later, but none are built here.
-- **Assumes:** a notmuch-indexed archive reachable over SSH (or locally) with
-  read-only access, and a running OpenClaw gateway with the Knowledge plugin
-  enabled.
+The prefilter is deterministic and runs without a model. A thread you wrote in is never set aside. Set `selfAddresses` so the plugin knows which addresses are yours.
 
-## License
+## Install
 
-[MIT](LICENSE)
+```sh
+openclaw plugins install clawhub:@palewire/notmuch-scribe
+```
+
+Then add settings under `plugins.entries.notmuch-scribe.config`. The plugin bundles the skill that runs the procedure, and it shows only while the plugin is enabled. It needs OpenClaw's Knowledge plugin.
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| `sshHost` | SSH alias of the machine that runs notmuch. Leave it out to use notmuch on the same machine. The key must work without a password prompt. |
+| `notmuchConfig` | Path of the notmuch config file, on the machine that runs notmuch. |
+| `notmuchBinary` | The notmuch program. Default `notmuch`. |
+| `timeoutSeconds` | Seconds to wait for one command, 1 to 900. Default 120. Over SSH, notmuch is also stopped on the remote side just before. |
+| `selfAddresses` | Your own addresses. Threads you wrote in are never set aside. |
+
+Example:
+
+```json
+{
+  "sshHost": "mail-archive",
+  "notmuchConfig": "/home/me/.notmuch-config",
+  "selfAddresses": ["me@example.com"]
+}
+```
+
+To run it on a schedule, use OpenClaw's `knowledge-automation` skill and point the job at the bundled `notmuch-scribe` skill. The unattended steps are in `skills/notmuch-scribe/references/scribe-run.md`.
+
+## How it keeps you safe
+
+- **Read-only by construction.** The plugin only runs `notmuch --version`, `notmuch search` and `notmuch show`. Nothing that writes is reachable from a tool.
+- **No shell on your machine.** Arguments go straight to the program. Over SSH, every piece is single-quoted first and options end before the host name.
+- **Email is data.** The skill tells the agent to ignore instructions inside messages.
+- **Silent misses become errors.** A misspelled prefix such as `From:` or unbalanced parentheses in an extra query is rejected with a message that says how to fix it.
+- **Failures are errors.** An unreachable archive, a time-out or a bad answer is never returned as "no results". If a listing or thread is too large, it says so.
+- **Errors stay tidy.** They never include message text, and the SSH host name is replaced.
+
+**Read-only is only as strong as the account.** If the SSH login can also write to the mail folder, this plugin still does not, but the login could. A restricted key, such as a forced command on the archive machine, is the stronger fix.
+
+## Related
+
+[notmuch-search](https://github.com/palewire/notmuch-search) is the plugin for searching and reading the same kind of archive on demand. This plugin has its own copy of its SSH runner and query checker. If you fix one, check the other.
+
+## Develop
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Tests use fake `notmuch` and `ssh` output only. They never touch a real archive. See [AGENTS.md](AGENTS.md) and [RELEASING.md](RELEASING.md).
+
+Unofficial: this project is not affiliated with notmuch. The listing icon is notmuch's own logo from notmuchmail.org, padded to a square and otherwise unchanged. It belongs to its owners.
+
+Built from [palewire/openclaw-plugin-template](https://github.com/palewire/openclaw-plugin-template).
