@@ -1,6 +1,6 @@
 {
   "name": "@palewire/notmuch-scribe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read a notmuch email archive for OpenClaw Knowledge: list new threads and fetch one cleaned and pre-sorted. Read-only. An OpenClaw plugin with a bundled skill.",
   "license": "MIT",
   "author": {
