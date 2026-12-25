@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1]
+
 ### Fixed
 
 - A thread lookup with no `threadId` now says what is missing, not "Cannot read properties of undefined".
